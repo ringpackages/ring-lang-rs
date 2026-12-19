@@ -83,6 +83,77 @@ jobs:
       - name: Build release
         run: cargo build --release --verbose
 
+  alpine:
+    name: Build & test (Alpine)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Checkout Ring
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ring-lang/ring
+          path: ring
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Build & test in Alpine
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/src:ro" \
+            alpine:3.25 sh -euxc '
+              mkdir -p /work
+              cp -a /src/. /work/
+              cd /work
+              apk add --no-cache build-base cmake ninja rust cargo
+              export RING=/work/ring
+              cmake -S ring/language -B ring/language/build -GNinja -DCMAKE_INSTALL_PREFIX="$RING"
+              cmake --build ring/language/build
+              cmake --install ring/language/build
+              cargo build --all-targets --verbose
+              cargo test --verbose -- --test-threads=1
+              cargo build --release --verbose
+            '
+
+  freebsd:
+    name: Build & test (FreeBSD)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Checkout Ring
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ring-lang/ring
+          path: ring
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Build & test in FreeBSD
+        uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915 # v1.6.1
+        with:
+          release: "15.2"
+          cache-after-prepare: true
+          prepare: |
+            pkg install -y cmake ninja rust
+          run: |
+            RING="$PWD/ring"
+            export RING
+            cmake -S ring/language -B ring/language/build -GNinja -DCMAKE_INSTALL_PREFIX="$RING"
+            cmake --build ring/language/build
+            cmake --install ring/language/build
+            cargo build --all-targets --verbose
+            cargo test --verbose -- --test-threads=1
+            cargo build --release --verbose
+
   clippy:
     runs-on: ubuntu-latest
     timeout-minutes: 30
