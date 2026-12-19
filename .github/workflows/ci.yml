@@ -65,7 +65,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          cmake -S ring\language -B ring\language\build -G "Visual Studio 17 2022" -A x64 -DCMAKE_INSTALL_PREFIX="$env:RING"
+          cmake -S ring\language -B ring\language\build -DCMAKE_INSTALL_PREFIX="$env:RING"
           cmake --build ring\language\build --config Release
           cmake --install ring\language\build --config Release
 
